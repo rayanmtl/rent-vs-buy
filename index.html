@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rent vs Buy — Scenario Analysis</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--bg-primary:#ffffff;--bg-secondary:#f5f4f0;--bg-tertiary:#eae9e5;--text-primary:#1a1a1a;--text-secondary:#6b6b6b;--border-color:rgba(0,0,0,0.1);--border-hover:rgba(0,0,0,0.2);--success-bg:#eaf3de;--success-text:#3b6d11;--info-bg:#e6f1fb;--info-text:#185fa5;--font:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif}
+@media(prefers-color-scheme:dark){:root{--bg-primary:#1a1a1a;--bg-secondary:#2a2a2a;--bg-tertiary:#333;--text-primary:#e8e8e8;--text-secondary:#999;--border-color:rgba(255,255,255,0.1);--border-hover:rgba(255,255,255,0.2);--success-bg:#173404;--success-text:#97c459;--info-bg:#042c53;--info-text:#85b7eb}}
+body{font-family:var(--font);color:var(--text-primary);background:var(--bg-tertiary);padding:24px;line-height:1.5}
+.container{max-width:860px;margin:0 auto;background:var(--bg-primary);border-radius:12px;padding:28px 32px;border:0.5px solid var(--border-color)}
+h1{font-size:20px;font-weight:500;margin-bottom:4px}
+.subtitle{font-size:13px;color:var(--text-secondary);margin-bottom:24px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:20px}
+.card{background:var(--bg-secondary);border-radius:8px;padding:12px 16px}
+.card-label{font-size:12px;color:var(--text-secondary);margin-bottom:4px}
+.card-val{font-size:22px;font-weight:500}
+.section{margin-bottom:24px}
+.section-title{font-size:15px;font-weight:500;margin-bottom:12px;padding-bottom:8px;border-bottom:0.5px solid var(--border-color)}
+.row{display:flex;align-items:center;gap:12px;margin-bottom:10px}
+.row label{font-size:13px;color:var(--text-secondary);min-width:170px;flex-shrink:0}
+.row input[type=range]{flex:1;height:4px;-webkit-appearance:none;appearance:none;background:var(--border-color);border-radius:2px;outline:none}
+.row input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;background:var(--text-primary);cursor:pointer;border:2px solid var(--bg-primary)}
+.row input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:var(--text-primary);cursor:pointer;border:2px solid var(--bg-primary)}
+.row .val{font-size:13px;font-weight:500;min-width:70px;text-align:right}
+.verdict-card{border-radius:12px;padding:16px 20px;margin-bottom:20px;border:0.5px solid var(--border-color)}
+.verdict-title{font-size:14px;font-weight:500;margin-bottom:4px}
+.verdict-text{font-size:13px;color:var(--text-secondary);line-height:1.6}
+.tab-bar{display:flex;gap:4px;margin-bottom:20px;border-bottom:0.5px solid var(--border-color)}
+.tab{padding:8px 16px;font-size:13px;cursor:pointer;border:none;background:none;color:var(--text-secondary);border-bottom:2px solid transparent;font-family:inherit}
+.tab:hover{color:var(--text-primary)}
+.tab.active{color:var(--text-primary);font-weight:500;border-bottom-color:var(--text-primary)}
+.legend{display:flex;flex-wrap:wrap;gap:16px;margin-bottom:8px;font-size:12px;color:var(--text-secondary)}
+.legend span{display:flex;align-items:center;gap:4px}
+.legend .dot{width:10px;height:10px;border-radius:2px}
+.breakdown{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px}
+.breakdown-col{font-size:13px}
+.breakdown-col h4{font-size:13px;font-weight:500;margin-bottom:8px}
+.breakdown-row{display:flex;justify-content:space-between;padding:4px 0;border-bottom:0.5px solid var(--border-color)}
+.breakdown-row:last-child{border-bottom:none;font-weight:500;padding-top:8px;margin-top:4px;border-top:0.5px solid var(--border-hover)}
+@media(max-width:600px){.grid,.breakdown{grid-template-columns:1fr}.row label{min-width:120px}.container{padding:16px}}
+</style>
+</head>
+<body>
+<div class="container">
+<h1>Rent vs. buy — scenario analysis</h1>
+<p class="subtitle">Montréal market · Adjust sliders to stress-test different scenarios</p>
+
+<div class="tab-bar">
+<button class="tab active" onclick="switchTab(0)">Scenario inputs</button>
+<button class="tab" onclick="switchTab(1)">Net worth comparison</button>
+<button class="tab" onclick="switchTab(2)">Monthly breakdown</button>
+</div>
+
+<div id="tab0">
+<div class="section">
+<div class="section-title">Buy scenario</div>
+<div class="row"><label>Condo price</label><input type="range" min="300000" max="800000" step="10000" value="450000" id="price" oninput="calc()"><span class="val" id="priceV"></span></div>
+<div class="row"><label>Down payment %</label><input type="range" min="5" max="30" step="1" value="20" id="dp" oninput="calc()"><span class="val" id="dpV"></span></div>
+<div class="row"><label>Interest rate %</label><input type="range" min="3" max="8" step="0.1" value="4.0" id="ir" oninput="calc()"><span class="val" id="irV"></span></div>
+<div class="row"><label>Amortization (years)</label><input type="range" min="15" max="30" step="5" value="30" id="amort" oninput="calc()"><span class="val" id="amortV"></span></div>
+<div class="row"><label>Condo fees / mo</label><input type="range" min="100" max="800" step="25" value="450" id="condo" oninput="calc()"><span class="val" id="condoV"></span></div>
+<div class="row"><label>Property tax / yr</label><input type="range" min="1000" max="8000" step="250" value="2500" id="ptax" oninput="calc()"><span class="val" id="ptaxV"></span></div>
+<div class="row"><label>Home insurance / mo</label><input type="range" min="30" max="300" step="10" value="50" id="ins" oninput="calc()"><span class="val" id="insV"></span></div>
+<div class="row"><label>Maintenance / mo</label><input type="range" min="0" max="500" step="25" value="100" id="maint" oninput="calc()"><span class="val" id="maintV"></span></div>
+<div class="row"><label>RE appreciation % / yr</label><input type="range" min="0" max="6" step="0.5" value="2" id="appr" oninput="calc()"><span class="val" id="apprV"></span></div>
+</div>
+<div class="section">
+<div class="section-title">Rent scenario</div>
+<div class="row"><label>Monthly rent</label><input type="range" min="800" max="3500" step="50" value="1650" id="rent" oninput="calc()"><span class="val" id="rentV"></span></div>
+<div class="row"><label>Rent increase % / yr</label><input type="range" min="0" max="8" step="0.5" value="4" id="rinc" oninput="calc()"><span class="val" id="rincV"></span></div>
+<div class="row"><label>Investment return % / yr</label><input type="range" min="2" max="12" step="0.5" value="4.5" id="inv" oninput="calc()"><span class="val" id="invV"></span></div>
+<div class="row"><label>Renter insurance / mo</label><input type="range" min="0" max="100" step="5" value="25" id="rins" oninput="calc()"><span class="val" id="rinsV"></span></div>
+</div>
+<div class="section">
+<div class="section-title">Shared costs</div>
+<div class="row"><label>Electricity / mo</label><input type="range" min="30" max="300" step="10" value="80" id="elec" oninput="calc()"><span class="val" id="elecV"></span></div>
+<div class="row"><label>Analysis horizon (years)</label><input type="range" min="5" max="30" step="1" value="20" id="horizon" oninput="calc()"><span class="val" id="horizonV"></span></div>
+</div>
+</div>
+
+<div id="tab1" style="display:none">
+<div class="grid" id="summary-cards"></div>
+<div class="legend">
+<span><span class="dot" style="background:#1D9E75"></span>Buy — net worth</span>
+<span><span class="dot" style="background:#534AB7"></span>Rent — net worth</span>
+</div>
+<div style="position:relative;width:100%;height:340px">
+<canvas id="nwChart"></canvas>
+</div>
+<div id="verdict" class="verdict-card" style="margin-top:16px"></div>
+</div>
+
+<div id="tab2" style="display:none">
+<div class="legend">
+<span><span class="dot" style="background:#1D9E75"></span>Total buy cost / mo</span>
+<span><span class="dot" style="background:#534AB7"></span>Total rent cost / mo</span>
+<span><span class="dot" style="background:#85B7EB"></span>Mortgage P&I</span>
+</div>
+<div style="position:relative;width:100%;height:320px">
+<canvas id="moChart"></canvas>
+</div>
+<div class="breakdown" id="breakdown"></div>
+</div>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+const fmt=v=>'$'+Math.round(v).toLocaleString();
+const fmtK=v=>{
+  if(Math.abs(v)>=1000000) return (v<0?'-':'')+'$'+Math.round(Math.abs(v)/1000).toLocaleString()+'K';
+  if(Math.abs(v)>=1000) return (v<0?'-':'')+'$'+Math.round(Math.abs(v)/1000).toLocaleString()+'K';
+  return fmt(v);
+};
+
+let nwChart,moChart;
+const tabs=[0,1,2];
+function switchTab(n){
+  tabs.forEach(i=>{
+    $('tab'+i).style.display=i===n?'block':'none';
+    document.querySelectorAll('.tab')[i].classList.toggle('active',i===n);
+  });
+  if(n>0) calc();
+}
+
+function calcWelcomeTax(price){
+  let tax=0;
+  const brackets=[[58900,0.005],[294600,0.01],[500000,0.015],[Infinity,0.02]];
+  let prev=0;
+  for(const [limit,rate] of brackets){
+    const taxable=Math.min(price,limit)-prev;
+    if(taxable<=0) break;
+    tax+=taxable*rate;
+    prev=limit;
+  }
+  return tax;
+}
+
+function monthlyMortgage(principal,annualRate,years){
+  const r=annualRate/12;
+  const n=years*12;
+  if(r===0) return principal/n;
+  return principal*(r*Math.pow(1+r,n))/(Math.pow(1+r,n)-1);
+}
+
+function amortSchedule(principal,annualRate,years){
+  const r=annualRate/12;
+  const n=years*12;
+  const pmt=monthlyMortgage(principal,annualRate,years);
+  let bal=principal;
+  const schedule=[];
+  for(let m=1;m<=n;m++){
+    const interest=bal*r;
+    const princ=pmt-interest;
+    bal-=princ;
+    schedule.push({month:m,payment:pmt,principal:princ,interest,balance:Math.max(0,bal)});
+  }
+  return schedule;
+}
+
+function calc(){
+  const price=+$('price').value;
+  const dpPct=+$('dp').value/100;
+  const ir=+$('ir').value/100;
+  const amort=+$('amort').value;
+  const condoFee=+$('condo').value;
+  const ptax=+$('ptax').value;
+  const ins=+$('ins').value;
+  const maint=+$('maint').value;
+  const appr=+$('appr').value/100;
+  const rent=+$('rent').value;
+  const rinc=+$('rinc').value/100;
+  const invRet=+$('inv').value/100;
+  const rins=+$('rins').value;
+  const elec=+$('elec').value;
+  const horizon=+$('horizon').value;
+
+  $('priceV').textContent=fmt(price);
+  $('dpV').textContent=Math.round(dpPct*100)+'%';
+  $('irV').textContent=(ir*100).toFixed(1)+'%';
+  $('amortV').textContent=amort+'yr';
+  $('condoV').textContent=fmt(condoFee);
+  $('ptaxV').textContent=fmt(ptax);
+  $('insV').textContent=fmt(ins);
+  $('maintV').textContent=fmt(maint);
+  $('apprV').textContent=(appr*100).toFixed(1)+'%';
+  $('rentV').textContent=fmt(rent);
+  $('rincV').textContent=(rinc*100).toFixed(1)+'%';
+  $('invV').textContent=(invRet*100).toFixed(1)+'%';
+  $('rinsV').textContent=fmt(rins);
+  $('elecV').textContent=fmt(elec);
+  $('horizonV').textContent=horizon+'yr';
+
+  const downPayment=price*dpPct;
+  const mortgage=price-downPayment;
+  const welcomeTax=calcWelcomeTax(price);
+  const notaryFees=price*0.015;
+  const closingCosts=welcomeTax+notaryFees;
+  const sellingCostRate=0.05;
+
+  const schedule=amortSchedule(mortgage,ir,amort);
+  const totalMonths=horizon*12;
+
+  const buyNW=[];
+  const rentNW=[];
+  const buyMonthlyCosts=[];
+  const rentMonthlyCosts=[];
+  const mortgagePICosts=[];
+  const labels=[];
+
+  let renterPortfolio=downPayment+closingCosts;
+  let curRent=rent;
+  let homeValue=price;
+  let breakEvenYear=null;
+
+  for(let yr=1;yr<=horizon;yr++){
+    labels.push('Yr '+yr);
+    const monthIdx=(yr-1)*12;
+
+    let yearBuyCost=0;
+    let yearPrincipal=0;
+    let yearInterest=0;
+    let yearRentCost=0;
+
+    for(let m=0;m<12;m++){
+      const si=monthIdx+m;
+      const sch=si<schedule.length?schedule[si]:{payment:0,principal:0,interest:0,balance:0};
+
+      const buyMonthly=sch.payment+condoFee+(ptax/12)+ins+maint+elec;
+      yearBuyCost+=buyMonthly;
+      yearPrincipal+=sch.principal;
+      yearInterest+=sch.interest;
+
+      const rentMonthly=curRent+rins+elec;
+      yearRentCost+=rentMonthly;
+
+      const savings=Math.max(0,buyMonthly-rentMonthly);
+      renterPortfolio=renterPortfolio*(1+invRet/12)+savings;
+    }
+
+    curRent=curRent*(1+rinc);
+    homeValue=homeValue*(1+appr);
+
+    const remainingBal=((yr*12)<=schedule.length)?schedule[yr*12-1].balance:0;
+    const buyNetWorth=homeValue*(1-sellingCostRate)-remainingBal;
+    const rentNetWorth=renterPortfolio;
+
+    buyNW.push(Math.round(buyNetWorth));
+    rentNW.push(Math.round(rentNetWorth));
+    buyMonthlyCosts.push(Math.round(yearBuyCost/12));
+    rentMonthlyCosts.push(Math.round(yearRentCost/12));
+    mortgagePICosts.push(Math.round((yearPrincipal+yearInterest)/12));
+
+    if(!breakEvenYear&&buyNetWorth>=rentNetWorth) breakEvenYear=yr;
+  }
+
+  const finalBuy=buyNW[buyNW.length-1];
+  const finalRent=rentNW[rentNW.length-1];
+  const diff=finalBuy-finalRent;
+
+  $('summary-cards').innerHTML=`
+    <div class="card"><div class="card-label">Buy net worth at year ${horizon}</div><div class="card-val" style="color:#1D9E75">${fmtK(finalBuy)}</div></div>
+    <div class="card"><div class="card-label">Rent net worth at year ${horizon}</div><div class="card-val" style="color:#534AB7">${fmtK(finalRent)}</div></div>
+    <div class="card"><div class="card-label">Break-even year</div><div class="card-val">${breakEvenYear?'Year '+breakEvenYear:'Never (in '+horizon+'yr)'}</div></div>
+    <div class="card"><div class="card-label">Advantage at year ${horizon}</div><div class="card-val" style="color:${diff>=0?'#1D9E75':'#534AB7'}">${diff>=0?'Buy':'Rent'} by ${fmtK(Math.abs(diff))}</div></div>
+  `;
+
+  const vd=$('verdict');
+  if(diff>=0){
+    vd.style.background='var(--success-bg)';
+    vd.innerHTML=`<div class="verdict-title" style="color:var(--success-text)">Buying wins by ${fmtK(Math.abs(diff))} over ${horizon} years</div>
+    <div class="verdict-text">${breakEvenYear?`Buying breaks even at year ${breakEvenYear}. `:''}After ${horizon} years, your home equity plus appreciation outpaces the renter's investment portfolio. The longer you hold, the stronger buying looks in this scenario — real estate appreciation and forced savings through mortgage payments compound over time.</div>`;
+  } else {
+    vd.style.background='var(--info-bg)';
+    vd.innerHTML=`<div class="verdict-title" style="color:var(--info-text)">Renting wins by ${fmtK(Math.abs(diff))} over ${horizon} years</div>
+    <div class="verdict-text">${breakEvenYear?`Buying briefly catches up at year ${breakEvenYear}, but renting pulls ahead again. `:'Buying never breaks even in this timeframe. '}The lower monthly costs of renting, combined with disciplined investing of the savings, outperforms the equity built through ownership. Consider whether you'd actually invest the difference — this assumes you do.</div>`;
+  }
+
+  const isDark=matchMedia('(prefers-color-scheme:dark)').matches;
+  const gridColor=isDark?'rgba(255,255,255,0.08)':'rgba(0,0,0,0.06)';
+  const tickColor=isDark?'rgba(255,255,255,0.5)':'rgba(0,0,0,0.45)';
+
+  if(nwChart) nwChart.destroy();
+  nwChart=new Chart($('nwChart'),{
+    type:'line',
+    data:{labels,datasets:[
+      {label:'Buy NW',data:buyNW,borderColor:'#1D9E75',backgroundColor:'rgba(29,158,117,0.08)',fill:true,tension:0.3,pointRadius:0,borderWidth:2},
+      {label:'Rent NW',data:rentNW,borderColor:'#534AB7',backgroundColor:'rgba(83,74,183,0.08)',fill:true,tension:0.3,pointRadius:0,borderWidth:2}
+    ]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>ctx.dataset.label+': '+fmt(ctx.raw)}}},
+    scales:{y:{grid:{color:gridColor},ticks:{color:tickColor,callback:v=>fmtK(v)},border:{display:false}},x:{grid:{display:false},ticks:{color:tickColor},border:{display:false}}}
+    }
+  });
+
+  if(moChart) moChart.destroy();
+  moChart=new Chart($('moChart'),{
+    type:'bar',
+    data:{labels,datasets:[
+      {label:'Buy/mo',data:buyMonthlyCosts,backgroundColor:'rgba(29,158,117,0.7)',borderRadius:2,barPercentage:0.9,categoryPercentage:0.8},
+      {label:'Rent/mo',data:rentMonthlyCosts,backgroundColor:'rgba(83,74,183,0.7)',borderRadius:2,barPercentage:0.9,categoryPercentage:0.8},
+      {label:'P&I',data:mortgagePICosts,backgroundColor:'rgba(133,183,235,0.5)',borderRadius:2,barPercentage:0.9,categoryPercentage:0.8}
+    ]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>ctx.dataset.label+': '+fmt(ctx.raw)+'/mo'}}},
+    scales:{y:{grid:{color:gridColor},ticks:{color:tickColor,callback:v=>fmtK(v)},border:{display:false}},x:{grid:{display:false},ticks:{color:tickColor,autoSkip:true,maxTicksLimit:15},border:{display:false}}}
+    }
+  });
+
+  const yr1sch=schedule.slice(0,12);
+  const yr1interest=yr1sch.reduce((s,x)=>s+x.interest,0);
+  const yr1principal=yr1sch.reduce((s,x)=>s+x.principal,0);
+  const pmt=yr1sch[0]?.payment||0;
+
+  $('breakdown').innerHTML=`
+    <div class="breakdown-col">
+      <h4>Year 1 — buying monthly</h4>
+      <div class="breakdown-row"><span>Mortgage P&I</span><span>${fmt(pmt)}</span></div>
+      <div class="breakdown-row"><span>Condo fees</span><span>${fmt(condoFee)}</span></div>
+      <div class="breakdown-row"><span>Property tax</span><span>${fmt(ptax/12)}</span></div>
+      <div class="breakdown-row"><span>Insurance</span><span>${fmt(ins)}</span></div>
+      <div class="breakdown-row"><span>Maintenance</span><span>${fmt(maint)}</span></div>
+      <div class="breakdown-row"><span>Electricity</span><span>${fmt(elec)}</span></div>
+      <div class="breakdown-row"><span>Total / month</span><span>${fmt(pmt+condoFee+ptax/12+ins+maint+elec)}</span></div>
+    </div>
+    <div class="breakdown-col">
+      <h4>Year 1 — renting monthly</h4>
+      <div class="breakdown-row"><span>Rent</span><span>${fmt(rent)}</span></div>
+      <div class="breakdown-row"><span>Renter insurance</span><span>${fmt(rins)}</span></div>
+      <div class="breakdown-row"><span>Electricity</span><span>${fmt(elec)}</span></div>
+      <div class="breakdown-row"><span>Total / month</span><span>${fmt(rent+rins+elec)}</span></div>
+      <div class="breakdown-row" style="border-top:none;font-weight:400;color:var(--text-secondary)"><span>Monthly savings invested</span><span>${fmt(Math.max(0,(pmt+condoFee+ptax/12+ins+maint+elec)-(rent+rins+elec)))}</span></div>
+      <div class="breakdown-row" style="border-top:none;font-weight:400;color:var(--text-secondary)"><span>Down payment invested</span><span>${fmt(downPayment+closingCosts)}</span></div>
+    </div>
+  `;
+}
+
+calc();
+</script>
+</body>
+</html>
